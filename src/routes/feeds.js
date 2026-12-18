@@ -51,7 +51,8 @@ function build() {
       'new',
       omr(shown),
       sale ? omr(sale) : '',
-      sale ? `${isoMin(o.starts_at)}/${isoMin(o.ends_at)}` : '',
+      // open-ended offer: no date range, so Meta keeps the sale price until it is removed
+      sale && !OfferService.isOpenEnded(o.ends_at) ? `${isoMin(o.starts_at)}/${isoMin(o.ends_at)}` : '',
       `${SITE}/product/${p.slug}`,
       abs(p.image_url),
       (p.more_images || '').split('|').filter(Boolean).map(abs).join(','),

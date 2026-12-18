@@ -131,6 +131,7 @@ function apply20261101d(db) {
 
 function applyCatalogUpdates(db) {
   apply20261124NationalDayOffer(db);
+  apply20261218MevrioOffer(db);
   apply20261125ResetMockOdooOrders(db);
   // 2026-11-22 — the original seed had made-up sandbox keys; replace them with Thawani's real UAT test keys.
   db.prepare("UPDATE settings SET value = 'HGvTMLDssJghr9tlN9gr4DVYt0qyBy' WHERE key = 'thawani_public_key' AND value = 'hgViMusdnkgKc8ymxServiceKeyUAT'").run();
@@ -253,6 +254,33 @@ function apply20261124NationalDayOffer(db) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'announcement_text_ar' AND value LIKE '%٢٥%'").run('توصيل مجاني لجميع أنحاء عُمان');
   markDone(db, key, 'National Day offer 2026 created; free delivery all over Oman');
   console.log('Catalogue update 2026-11-24: National Day offer + free delivery.');
+}
+
+/**
+ * 2026-12-18 — MEVRIO Special Offer: open-ended retail offer (prices include VAT).
+ * Runs until switched off in Admin → Offers (ends_at far in the future = "no end date").
+ */
+function apply20261218MevrioOffer(db) {
+  const key = 'offer_mevrio_20261218';
+  if (isDone(db, key)) return;
+  const PRICES = [
+    ['MEV-CH-2016', 3790], ['MEV-CH-2010', 3515], ['MEV-CH-4515', 5015], ['MEV-CH-4509', 4590],
+    ['MEV-CC-5203', 3540], ['MEV-PB-5001', 11160], ['MEV-PB-MAG-08', 9390], ['MEV-PB-MAG-06', 12490],
+    ['MEV-CB-0651', 2520], ['MEV-CB-1004', 2787], ['MEV-CB-3005', 3980]
+  ];
+  const id = 'offer-mevrio-20261218';
+  let added = 0;
+  if (!db.prepare('SELECT 1 FROM offers WHERE id = ?').get(id)) {
+    db.prepare(`INSERT INTO offers (id, name_en, name_ar, starts_at, ends_at, vat_included, is_active)
+      VALUES (?, 'MEVRIO Special Offer', 'عرض ميفريو الخاص', '2026-12-18T00:00:00+04:00', '2099-12-31T23:59:59+04:00', 1, 1)`).run(id);
+    const ins = db.prepare('INSERT OR IGNORE INTO offer_items (id, offer_id, product_id, offer_price_baisa, sort_order) VALUES (?, ?, ?, ?, ?)');
+    PRICES.forEach(([sku, price], i) => {
+      const p = db.prepare('SELECT id FROM products WHERE sku = ?').get(sku);
+      if (p) { ins.run(`${id}-${sku}`, id, p.id, price, i); added++; }
+    });
+  }
+  markDone(db, key, `MEVRIO Special Offer created (${added} products, open-ended)`);
+  console.log(`Catalogue update 2026-12-18: MEVRIO Special Offer (${added} products).`);
 }
 
 module.exports = { applyCatalogUpdates };

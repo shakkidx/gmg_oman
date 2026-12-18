@@ -113,4 +113,12 @@ function featuredOffer(at = now()) {
   return { offer: o, state, items };
 }
 
-module.exports = { now, activeOfferMap, priceFor, pricingBlock, totals, featuredOffer, normalPrice };
+// An offer with ends_at on or after 2099-01-01 has no real end date: it runs until it is
+// switched off in Admin → Offers. Pages hide dates/countdowns and the feed sends no date range.
+const OPEN_ENDED_FROM = Date.parse('2099-01-01T00:00:00+04:00');
+function isOpenEnded(endsAt) {
+  const t = Date.parse(endsAt);
+  return Number.isFinite(t) && t >= OPEN_ENDED_FROM;
+}
+
+module.exports = { now, activeOfferMap, priceFor, pricingBlock, totals, featuredOffer, normalPrice, isOpenEnded };

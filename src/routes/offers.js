@@ -61,18 +61,21 @@ function render() {
     }).join('');
 
     const maxPct = f.items.reduce((m, p) => { const n = OfferService.normalPrice(p); return Math.max(m, n > p.offer_price_baisa ? Math.round((n - p.offer_price_baisa) / n * 100) : 0); }, 0);
+    const openEnded = OfferService.isOpenEnded(o.ends_at);
     body = `<section class="of-hero">
-      <p class="of-kicker">🇴🇲 ${L(`${esc(dayMonth(o.starts_at, 'en'))} – ${esc(dayMonth(o.ends_at, 'en'))}`, `${esc(dayMonth(o.starts_at, 'ar'))} – ${esc(dayMonth(o.ends_at, 'ar'))}`)}</p>
+      ${openEnded ? '' : `<p class="of-kicker">🇴🇲 ${L(`${esc(dayMonth(o.starts_at, 'en'))} – ${esc(dayMonth(o.ends_at, 'en'))}`, `${esc(dayMonth(o.starts_at, 'ar'))} – ${esc(dayMonth(o.ends_at, 'ar'))}`)}</p>`}
       <h1>${L(esc(o.name_en), esc(o.name_ar || o.name_en))}</h1>
       <p class="of-lead">${maxPct ? L(`Up to ${maxPct}% off MEVRIO chargers, power banks and cables.`, `خصم حتى ${maxPct}٪ على شواحن وباور بانك وكابلات ميفريو.`) : ''} <b>${L('Free delivery all over Oman.', 'توصيل مجاني لجميع أنحاء عُمان.')}</b></p>
-      <div class="of-timer" data-state="${state}" data-start="${esc(o.starts_at)}" data-end="${esc(o.ends_at)}">
+      ${openEnded && state === 'live' ? '' : `      <div class="of-timer" data-state="${state}" data-start="${esc(o.starts_at)}" data-end="${esc(o.ends_at)}">
         ${state === 'live'
           ? L(`Offer ends ${esc(dayMonth(o.ends_at, 'en'))}`, `ينتهي العرض في ${esc(dayMonth(o.ends_at, 'ar'))}`) + ' · ⏳ <b data-left></b>'
           : L(`Offer starts ${esc(dayMonth(o.starts_at, 'en'))}`, `يبدأ العرض ${esc(dayMonth(o.starts_at, 'ar'))}`)}
-      </div>
+      </div>`}
     </section>
     <section class="of-grid">${items}</section>
-    <p class="of-foot">${L('Offer prices include VAT and apply only to the products on this page, until', 'أسعار العرض شاملة الضريبة وتنطبق فقط على المنتجات في هذه الصفحة، حتى')} <span dir="ltr">${esc(new Date(o.ends_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Muscat' }))}</span> ${L('(Oman time).', '(بتوقيت عُمان).')} <a href="/offers/catalogue/">${L('View the offer catalogue', 'عرض كتالوج العروض')}</a></p>`;
+    <p class="of-foot">${openEnded
+      ? L('Offer prices include VAT and apply only to the products on this page.', 'أسعار العرض شاملة الضريبة وتنطبق فقط على المنتجات في هذه الصفحة.')
+      : `${L('Offer prices include VAT and apply only to the products on this page, until', 'أسعار العرض شاملة الضريبة وتنطبق فقط على المنتجات في هذه الصفحة، حتى')} <span dir="ltr">${esc(new Date(o.ends_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Muscat' }))}</span> ${L('(Oman time).', '(بتوقيت عُمان).')}`} <a href="/offers/catalogue/">${L('View the offer catalogue', 'عرض كتالوج العروض')}</a></p>`;
   }
 
   const main = `<main class="of-page">

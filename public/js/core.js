@@ -198,6 +198,7 @@
   /** "Offer ends in 6d 4h 12m" text for an end time, or '' when it has passed. */
   function offerLeft(endsAt) {
     const ms = Date.parse(endsAt) - Date.now(); if (!(ms > 0)) return '';
+    if (ms > 3652 * 864e5) return ''; // open-ended offer (no real end date): no countdown
     const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
     return t('Offer ends in {x}', { x: d ? t('{d}d {h}h {m}m', { d, h, m }) : t('{h}h {m}m', { h, m }) });
   }
