@@ -2,6 +2,7 @@
 // GET /feeds/meta.csv — Meta reads it on a schedule, so prices, offers and stock stay in step
 // with the website. Prices are what the customer pays (VAT included); a running or upcoming
 // offer is sent as sale_price with its start/end time, so Meta switches prices automatically.
+// A running open-ended offer (no end date) is sent as the plain price, with no crossed-out price.
 
 const { getDatabase } = require('../config/database');
 const OfferService = require('../services/offerService');
@@ -41,7 +42,12 @@ function build() {
     const normal = OfferService.normalPrice(p);
     const shown = vatInclusive ? normal : Math.round(normal * (1 + vatRate)); // what the customer pays
     const o = offerOf[p.id];
-    const sale = o && o.offer_price_baisa < shown ? o.offer_price_baisa : null;
+    let sale = o && o.offer_price_baisa < shown ? o.offer_price_baisa : null;
+    // Open-ended offer that is running: send the offer price as the normal price, with no
+    // sale_price, so WhatsApp / Facebook show one price without the crossed-out old price.
+    const flat = sale && OfferService.isOpenEnded(o.ends_at) && Date.parse(o.starts_at) <= at;
+    const listPrice = flat ? sale : shown;
+    if (flat) sale = null;
     const qty = Math.min(maxOrderQty(p.stock_quantity), Math.max(cap, p.stock_quantity || 0));
     lines.push([
       p.sku,
@@ -49,9 +55,8 @@ function build() {
       (stripHtml(p.description_en) || stripHtml(p.short_desc_en) || p.name_en).slice(0, 5000),
       qty > 0 ? 'in stock' : 'out of stock',
       'new',
-      omr(shown),
+      omr(listPrice),
       sale ? omr(sale) : '',
-      // open-ended offer: no date range, so Meta keeps the sale price until it is removed
       sale && !OfferService.isOpenEnded(o.ends_at) ? `${isoMin(o.starts_at)}/${isoMin(o.ends_at)}` : '',
       `${SITE}/product/${p.slug}`,
       abs(p.image_url),
