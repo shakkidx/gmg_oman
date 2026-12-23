@@ -59,6 +59,13 @@ for (const p of ['/offers', '/offer', '/catalogue', '/national-day']) app.get(p,
 app.get('/offers/', require('./routes/offers'));
 // Product feed for Meta Commerce Manager (catalogue for Facebook/Instagram shop and ads)
 app.get(['/feeds/meta.csv', '/feeds/facebook.csv'], require('./routes/feeds'));
+// Search engines: robots.txt, sitemap and the Google Merchant Center product feed
+const SEO = require('./routes/seo');
+app.get('/robots.txt', SEO.robots);
+app.get('/sitemap.xml', SEO.sitemap);
+app.get('/feeds/google.xml', SEO.googleFeed);
+// Storefront pages with their own title, description, canonical link, structured data and Google tags
+app.get(['/', '/index.html'], SEO.pages.home);
 app.get('/offers/catalogue', (req, res, next) => (req.path.endsWith('/') ? next() : res.redirect(301, '/offers/catalogue/')));
 
 let serveGz = () => false;
@@ -123,14 +130,14 @@ const page = file => (req, res) => {
 };
 app.get('/prices', require('./routes/prices'));
 app.get('/price-list', (req, res) => res.redirect(301, '/prices'));
-app.get('/shop', page('shop.html'));
-app.get('/category/:slug', page('shop.html'));
-app.get('/product/:slug', page('product.html'));
-app.get('/cart', page('cart.html'));
-app.get('/checkout', page('checkout.html'));
-app.get('/contact', page('contact.html'));
-app.get('/policies', page('policies.html'));
-app.get('/track', page('order-confirmation.html'));
+app.get('/shop', SEO.pages.shop);
+app.get('/category/:slug', SEO.pages.category);
+app.get('/product/:slug', SEO.pages.product);
+app.get('/cart', SEO.pages.cart);
+app.get('/checkout', SEO.pages.checkout);
+app.get('/contact', SEO.pages.contact);
+app.get('/policies', SEO.pages.policies);
+app.get('/track', SEO.pages.track);
 // The admin app lives under /admin/ (that is the installed app's scope on iPhone/Android)
 app.get('/admin', (req, res, next) => (req.originalUrl.split('?')[0] === '/admin' ? res.redirect(301, '/admin/') : next()), page('admin/index.html'));
 app.get('/admin/manifest.webmanifest', (req, res) => { res.setHeader('Content-Type', 'application/manifest+json'); res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(PUBLIC_DIR, 'admin/manifest.webmanifest')); });

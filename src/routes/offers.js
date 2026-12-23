@@ -177,7 +177,7 @@ module.exports = (req, res) => {
     const { html } = render();
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(html);
+    res.end(html.replace('</head>', `<link rel="canonical" href="https://gmgoman.com/offers/">${require('./seo').googleTags()}\n</head>`));
   } catch (e) {
     console.error('Offers page error:', e.message);
     res.redirect(302, '/shop');

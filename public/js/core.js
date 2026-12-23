@@ -183,7 +183,23 @@
 
   const cookie = n => { const m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
   /** Meta Pixel call that never throws. eventID lets the server (Conversions API) send the same event without double counting. */
-  function track(name, params, eventID) { try { if (window.fbq) eventID ? fbq('track', name, params, { eventID }) : fbq('track', name, params); } catch (e) { /* ignore */ } }
+  function track(name, params, eventID) {
+    try { if (window.fbq) eventID ? fbq('track', name, params, { eventID }) : fbq('track', name, params); } catch (e) { /* ignore */ }
+    gaTrack(name, params || {}, eventID);
+  }
+  /** The same event for Google Analytics 4 / Google Ads (only when the Google tag is switched on). */
+  const GA_EVENTS = { ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', AddPaymentInfo: 'add_payment_info', Purchase: 'purchase', Lead: 'generate_lead' };
+  function gaTrack(name, p, eventID) {
+    try {
+      if (!window.gtag || !GA_EVENTS[name]) return;
+      const items = (p.contents || []).map(c => ({ item_id: c.id, quantity: c.quantity || 1, item_brand: 'MEVRIO', item_name: p.content_name || c.id }));
+      const data = { currency: p.currency || 'OMR', value: p.value, items };
+      if (name === 'Purchase') data.transaction_id = eventID;
+      if (name === 'Lead') { delete data.items; data.lead_source = p.content_name; }
+      gtag('event', GA_EVENTS[name], data);
+      if (name === 'Purchase' && window.GMG_ADS_ID && window.GMG_ADS_PURCHASE) gtag('event', 'conversion', { send_to: window.GMG_ADS_ID + '/' + window.GMG_ADS_PURCHASE, value: p.value, currency: p.currency || 'OMR', transaction_id: eventID });
+    } catch (e) { /* ignore */ }
+  }
   const pixelContents = items => ({ content_ids: items.map(i => i.sku), contents: items.map(i => ({ id: i.sku, quantity: i.qty })), content_type: 'product', num_items: items.reduce((n, i) => n + i.qty, 0) });
   /** wa.me link with the cart written out: product, quantity, line price and the total. */
   function waOrderLink(items, totalBaisa, extra) {

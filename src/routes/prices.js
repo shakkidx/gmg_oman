@@ -99,7 +99,7 @@ a.pl-row:hover{background:#f6f8fc}
 </style>`;
 
   let html = fs.readFileSync(TEMPLATE, 'utf8');
-  html = html.replace(/<title>[^<]*<\/title>/, '<title>Price list — Global Markets Gateway</title>')
+  html = html.replace(/<title>[^<]*<\/title>/, '<title>Price List – Chargers, Power Banks & Cables in Oman | MEVRIO Oman</title>')
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="Current prices of all MEVRIO chargers, power banks and cables sold by Global Markets Gateway in Oman.">')
     .replace(/<main>[\s\S]*?<\/main>/, main)
     .replace(/<script>\s*document\.addEventListener\('DOMContentLoaded'[\s\S]*?<\/script>/, '');
@@ -111,7 +111,7 @@ module.exports = (req, res) => {
     const html = render();
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(html);
+    res.end(html.replace('</head>', `<link rel="canonical" href="https://gmgoman.com/prices">${require('./seo').googleTags()}\n</head>`));
   } catch (e) {
     console.error('Price list error:', e.message);
     res.status(500).send('Price list is temporarily unavailable.');
