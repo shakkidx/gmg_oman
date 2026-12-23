@@ -144,13 +144,13 @@ function categoryMeta(slug) {
 function googleTags() {
   // Public IDs (they are sent to every visitor's browser anyway); an env var overrides them.
   const ga = (process.env.GA4_MEASUREMENT_ID || 'G-9JWMWMW75K').trim();
-  const ads = (process.env.GOOGLE_ADS_ID || '').trim();
+  const ads = (process.env.GOOGLE_ADS_ID || 'AW-18651828142').trim();
   const ver = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
   let out = ver ? `<meta name="google-site-verification" content="${esc(ver)}">` : '';
   const ids = [ga, ads].filter(id => /^(G|AW)-[A-Z0-9]+$/i.test(id));
   if (ids.length) {
     out += `<script async src="https://www.googletagmanager.com/gtag/js?id=${ids[0]}"></script>`
-      + `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${ids.map(id => `gtag('config','${id}');`).join('')}window.GMG_ADS_ID=${JSON.stringify(ads || '')};window.GMG_ADS_PURCHASE=${JSON.stringify(process.env.GOOGLE_ADS_PURCHASE_LABEL || '')};</script>`;
+      + `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${ids.map(id => `gtag('config','${id}');`).join('')}window.GMG_ADS_ID=${JSON.stringify(ads || '')};window.GMG_ADS_PURCHASE=${JSON.stringify(process.env.GOOGLE_ADS_PURCHASE_LABEL || 'OI0hCLv26NIdEK6f8b1F')};</script>`;
   }
   return out;
 }
