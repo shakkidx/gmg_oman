@@ -2,7 +2,7 @@
 // every storefront page (title, description, canonical, Open Graph, structured data, Google tags).
 //
 // Google tags are switched on with environment variables in Hostinger (no IDs in the code):
-//   GA4_MEASUREMENT_ID       G-XXXXXXXXXX   (Google Analytics 4)
+//   GA4_MEASUREMENT_ID       G-XXXXXXXXXX   (Google Analytics 4; default: the gmgoman.com property)
 //   GOOGLE_ADS_ID            AW-XXXXXXXXX   (Google Ads conversion tag, optional)
 //   GOOGLE_SITE_VERIFICATION <token>        (Search Console "HTML tag" method, optional)
 
@@ -142,7 +142,8 @@ function categoryMeta(slug) {
 
 /** Google tags + Search Console verification, from environment variables. */
 function googleTags() {
-  const ga = (process.env.GA4_MEASUREMENT_ID || '').trim();
+  // Public IDs (they are sent to every visitor's browser anyway); an env var overrides them.
+  const ga = (process.env.GA4_MEASUREMENT_ID || 'G-9JWMWMW75K').trim();
   const ads = (process.env.GOOGLE_ADS_ID || '').trim();
   const ver = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
   let out = ver ? `<meta name="google-site-verification" content="${esc(ver)}">` : '';
