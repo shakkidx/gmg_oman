@@ -35,6 +35,21 @@ function payPrice(p, map) {
   return { now, normal: withVat(pr.original), offer: pr.offer };
 }
 
+// Google Shopping titles: what shoppers in Oman search for first (type, capacity/wattage, compatible phones).
+const SHOPPING_TITLES = {
+  'MEV-PB-MAG-08': 'MEVRIO 10000mAh Magnetic Power Bank 20W PD - Slim MagSafe Compatible Power Bank for iPhone 17/16/15, Silver',
+  'MEV-PB-MAG-06': 'MEVRIO 3-in-1 Magnetic Power Bank 10000mAh 66W - Fast Charging MagSafe Compatible Power Bank for iPhone & Android',
+  'MEV-PB-5001': 'MEVRIO 5000mAh Ultra-Slim Magnetic Power Bank 20W PD - Mini MagSafe Compatible Power Bank for iPhone',
+  'MEV-CH-4515': 'MEVRIO 45W GaN Fast Charger Dual Port USB-C + USB-A - UK Plug Wall Charger Adapter for iPhone, Samsung & Laptop',
+  'MEV-CH-4509': 'MEVRIO 45W GaN USB-C Fast Charger - UK Plug PD Wall Charger Adapter for Samsung, iPhone & iPad',
+  'MEV-CH-2016': 'MEVRIO 20W Dual Port Fast Charger USB-C PD + QC3.0 USB-A - UK Plug Wall Charger Adapter for iPhone & Android',
+  'MEV-CH-2010': 'MEVRIO 20W GaN USB-C Fast Charger - UK Plug iPhone Charger Adapter PD for iPhone 17/16/15 & iPad',
+  'MEV-CC-5203': 'MEVRIO 52.5W Car Charger Dual Port USB-C PD + QC - Metal Fast Car Mobile Charger for iPhone & Samsung',
+  'MEV-CB-3005': 'MEVRIO 3-in-1 Charging Cable 65W Braided 1.5m - USB-C to 2x Type-C + Lightning Fast Charging Cable for iPhone & Android',
+  'MEV-CB-1004': 'MEVRIO 100W USB-C to USB-C Cable 1.5m Braided - Type-C Fast Charging Cable for MacBook, iPad, Samsung & iPhone 17/16/15',
+  'MEV-CB-0651': 'MEVRIO 65W USB-C to USB-C Cable 1.5m - Type-C Fast Charging Cable for iPhone 17/16/15, Samsung & iPad'
+};
+
 const GOOGLE_CATEGORY_TEXT = {
   chargers: 'Electronics > Electronics Accessories > Power > Power Adapters & Chargers',
   cables: 'Electronics > Electronics Accessories > Cables',
@@ -236,13 +251,14 @@ function googleFeed(req, res) {
       (SELECT group_concat(image_url, '|') FROM (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, sort_order ASC LIMIT 11)) AS images
     FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE p.is_published = 1 ORDER BY p.name_en`).all();
   const x = s => esc(s);
+  const freeShip = (parseInt(getSetting('free_shipping_threshold_baisa', '25000'), 10) || 0) <= 0;
   const items = rows.map(p => {
     const pr = payPrice(p, map);
     const imgs = (p.images || '').split('|').filter(Boolean).map(abs);
     const desc = stripHtml(p.full_desc_en) || stripHtml(p.short_desc_en) || p.name_en;
     return `<item>
 <g:id>${x(p.sku)}</g:id>
-<g:title>${x(clip(`${p.brand || BRAND} ${p.name_en.replace(/^MEVRIO\s+/i, '')}`, 150))}</g:title>
+<g:title>${x(clip(SHOPPING_TITLES[p.sku] || `${p.brand || BRAND} ${p.name_en.replace(/^MEVRIO\s+/i, '')}`, 150))}</g:title>
 <g:description>${x(clip(desc, 4900))}</g:description>
 <g:link>${SITE}/product/${x(p.slug)}</g:link>
 ${imgs[0] ? `<g:image_link>${x(imgs[0])}</g:image_link>` : ''}
@@ -250,6 +266,8 @@ ${imgs.slice(1, 11).map(i => `<g:additional_image_link>${x(i)}</g:additional_ima
 <g:availability>${maxOrderQty(p.stock_quantity) > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
 <g:price>${omr3(pr.now)} OMR</g:price>
 <g:condition>new</g:condition>
+${freeShip ? '<g:shipping><g:country>OM</g:country><g:price>0.000 OMR</g:price></g:shipping>' : ''}
+<g:custom_label_0>${x(p.category_slug || 'other')}</g:custom_label_0>
 <g:brand>${x(p.brand || BRAND)}</g:brand>
 ${/^\d{8,14}$/.test(p.barcode || '') ? `<g:gtin>${x(p.barcode)}</g:gtin>` : `<g:mpn>${x(p.sku)}</g:mpn><g:identifier_exists>no</g:identifier_exists>`}
 ${GOOGLE_CATEGORY_TEXT[p.category_slug] ? `<g:google_product_category>${x(GOOGLE_CATEGORY_TEXT[p.category_slug])}</g:google_product_category>` : ''}
